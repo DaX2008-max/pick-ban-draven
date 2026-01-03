@@ -1,0 +1,1975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Draven's FF PICK AND BAN System</title>
+    <link rel="icon" href="https://i.ibb.co/k23CdRxw/Untitled-design-removebg-preview.png" type="image/png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Gaming Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;700;900&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;700&family=Russo+One&family=Teko:wght@400;700&family=Audiowide&family=Black+Ops+One&family=Bebas+Neue&family=Press+Start+2P&family=Tourney:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; overflow: hidden; background: #1E0B36; }
+        
+        /* Custom Scrollbar */
+        .custom-scroll::-webkit-scrollbar { width: 4px; height: 6px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(196, 155, 255, 0.5); border-radius: 10px; }
+        .custom-scroll::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.05); }
+        
+        /* Animations */
+        .animate-in { animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideInRight { from { transform: translateX(100%); } to { transform: translateX(0); } }
+        @keyframes slideInLeft { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+        @keyframes zoomIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        .animate-pulse { animation: pulse 2s infinite; }
+        
+        /* Text Effects */
+        .text-outline { text-shadow: 2px 2px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000; }
+        .text-outline-thin { text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
+        
+        /* Video Container - FIXED */
+        .video-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            transform: translateZ(0);
+            backface-visibility: hidden;
+            perspective: 1000px;
+            will-change: transform;
+            overflow: hidden;
+        }
+        
+        .video-container video {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            min-width: 100%;
+            min-height: 100%;
+            width: auto;
+            height: auto;
+            object-fit: cover;
+            transform-style: preserve-3d;
+            backface-visibility: hidden;
+        }
+        
+        .video-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            z-index: 2;
+        }
+        
+        /* Smooth transitions */
+        .smooth-transition { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        
+        /* Clock Styles */
+        .clock-digital { font-family: 'Orbitron', monospace; font-weight: 700; letter-spacing: 2px; }
+        .clock-analog { font-family: 'Audiowide', sans-serif; }
+        .clock-neon { font-family: 'Black Ops One', cursive; text-shadow: 0 0 10px #C49BFF, 0 0 20px #C49BFF; }
+        .clock-retro { font-family: 'Press Start 2P', cursive; font-size: 0.9em; }
+        .clock-gothic { font-family: 'Tourney', sans-serif; letter-spacing: 1px; }
+        
+        /* Gradient text */
+        .gradient-text {
+            background: linear-gradient(45deg, #C49BFF, #9960FF, #3B82F6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        /* Font Classes */
+        .font-anton { font-family: 'Anton', sans-serif; }
+        .font-inter { font-family: 'Inter', sans-serif; }
+        .font-orbitron { font-family: 'Orbitron', monospace; }
+        .font-russo { font-family: 'Russo One', sans-serif; }
+        .font-teko { font-family: 'Teko', sans-serif; }
+        .font-bebas { font-family: 'Bebas Neue', sans-serif; }
+        .font-press-start { font-family: 'Press Start 2P', cursive; }
+        .font-tourney { font-family: 'Tourney', sans-serif; }
+        .font-audiowide { font-family: 'Audiowide', sans-serif; }
+        .font-black-ops { font-family: 'Black Ops One', cursive; }
+        
+        /* Character Box Fix */
+        .character-box {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 4/5;
+            border: 2px solid;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: translateZ(0);
+            backface-visibility: hidden;
+        }
+        
+        /* Mobile Legends Background */
+        .ml-bg {
+            background: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)),
+                        url('https://images.unsplash.com/photo-1542751371-adc38448a05e?ixlib=rb-1.2.1&auto=format&fit=crop&w=2850&q=80');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+        
+        /* Fix for Select Dropdown */
+        select option {
+            background: #1E0B36;
+            color: white;
+            padding: 10px;
+        }
+        
+        select {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        
+        select:focus {
+            outline: none;
+            border-color: #C49BFF;
+        }
+        
+        /* Error Message */
+        .error-message {
+            animation: shake 0.5s ease-in-out;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+        
+        /* Fix for timer blinking */
+        .timer-no-blink {
+            will-change: transform;
+            backface-visibility: hidden;
+            -webkit-font-smoothing: antialiased;
+            transform: translateZ(0);
+        }
+        
+        /* Spectator View Overlay */
+        .spectator-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .spectator-content {
+            background: #1E0B36;
+            border: 3px solid #C49BFF;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 500px;
+            text-align: center;
+        }
+        
+        /* Loading Spinner */
+        .loading-spinner {
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-left-color: #C49BFF;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Lock Icon for Spectator */
+        .spectator-lock {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-size: 14px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            z-index: 100;
+        }
+        
+        /* Input field improvements */
+        .player-name-input {
+            font-size: 0.875rem !important;
+            line-height: 1.25rem !important;
+            padding: 0.75rem !important;
+            height: 2.5rem !important;
+            min-height: 2.5rem !important;
+            transform: translateZ(0);
+            backface-visibility: hidden;
+        }
+        
+        @media (min-width: 768px) {
+            .player-name-input {
+                font-size: 1rem !important;
+                line-height: 1.5rem !important;
+            }
+        }
+        
+        /* Prevent screen blinking - CRITICAL FIX */
+        * {
+            -webkit-tap-highlight-color: transparent;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        
+        button, input, select {
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            outline: none;
+            transform: translateZ(0);
+            backface-visibility: hidden;
+        }
+        
+        /* Fix for button click effects */
+        button {
+            transform: translateZ(0);
+            backface-visibility: hidden;
+            perspective: 1000px;
+            will-change: transform;
+        }
+        
+        /* Scoreboard size */
+        .score-number {
+            font-size: 1.75rem !important;
+            line-height: 2.25rem !important;
+            min-width: 4rem !important;
+            transform: translateZ(0);
+            backface-visibility: hidden;
+        }
+        
+        @media (min-width: 768px) {
+            .score-number {
+                font-size: 2rem !important;
+                line-height: 2.5rem !important;
+            }
+        }
+        
+        /* Team name input */
+        .team-name-input {
+            font-size: 2.25rem !important;
+            line-height: 2.5rem !important;
+            transform: translateZ(0);
+            backface-visibility: hidden;
+        }
+        
+        @media (min-width: 768px) {
+            .team-name-input {
+                font-size: 2.5rem !important;
+                line-height: 1 !important;
+            }
+        }
+        
+        /* Main app container - CRITICAL FIX */
+        .app-container {
+            position: relative;
+            z-index: 10;
+            transform: translateZ(0);
+            backface-visibility: hidden;
+            perspective: 1000px;
+            will-change: transform;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        /* Content wrapper */
+        .content-wrapper {
+            height: 100%;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            transform: translateZ(0);
+        }
+        
+        /* Optimize draft page */
+        .draft-page {
+            will-change: transform;
+            transform: translateZ(0);
+            backface-visibility: hidden;
+        }
+        
+        /* Batch state updates */
+        .batch-update {
+            will-change: contents;
+        }
+    </style>
+</head>
+<body class="bg-gray-900">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useMemo, useCallback, memo } = React;
+        
+        // Custom icons component
+        const Icon = memo(({ name, size = 24, className = "" }) => {
+            const icons = {
+                Plus: () => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>,
+                Trash2: () => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>,
+                Palette: () => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>,
+                ChevronUp: () => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="18 15 12 9 6 15"/></svg>,
+                ChevronDown: () => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="6 9 12 15 18 9"/></svg>,
+                Settings2: () => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>,
+                Upload: () => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>,
+                ImageIcon: () => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>,
+                X: () => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>,
+                ArrowLeft: () => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>,
+                Lock: () => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>,
+                Shield: () => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>,
+                User: () => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
+                Save: () => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>,
+                Download: () => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>,
+                Database: () => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>,
+                Clock: () => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
+                Timer: () => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"/><line x1="19.07" y1="4.93" x2="16.24" y2="7.76"/></svg>,
+                StopCircle: () => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><rect x="9" y="9" width="6" height="6"/></svg>,
+                PlayCircle: () => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>,
+                Type: () => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>,
+                Trophy: () => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>,
+                Award: () => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>,
+                Users: () => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
+                Copy: () => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>,
+                AlertCircle: () => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>,
+                Hash: () => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></svg>,
+                Eye: () => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>,
+                EyeOff: () => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            };
+            return icons[name] ? icons[name]() : null;
+        });
+
+        // Available font families
+        const fontOptions = [
+            { name: 'Default (Inter)', value: 'Inter', className: 'font-inter' },
+            { name: 'Anton', value: 'Anton', className: 'font-anton' },
+            { name: 'Orbitron', value: 'Orbitron', className: 'font-orbitron' },
+            { name: 'Russo One', value: 'Russo One', className: 'font-russo' },
+            { name: 'Teko', value: 'Teko', className: 'font-teko' },
+            { name: 'Bebas Neue', value: 'Bebas Neue', className: 'font-bebas' },
+            { name: 'Black Ops One', value: 'Black Ops One', className: 'font-black-ops' },
+            { name: 'Press Start 2P', value: 'Press Start 2P', className: 'font-press-start' },
+            { name: 'Tourney', value: 'Tourney', className: 'font-tourney' },
+            { name: 'Audiowide', value: 'Audiowide', className: 'font-audiowide' }
+        ];
+
+        // Clock style options
+        const clockStyles = [
+            { id: 'digital', name: 'Digital', class: 'clock-digital', description: 'Modern digital display' },
+            { id: 'analog', name: 'Analog Style', class: 'clock-analog', description: 'Sleek analog look' },
+            { id: 'neon', name: 'Neon', class: 'clock-neon', description: 'Glowing neon effect' },
+            { id: 'retro', name: 'Retro', class: 'clock-retro', description: '8-bit retro style' },
+            { id: 'gothic', name: 'Gothic', class: 'clock-gothic', description: 'Bold gothic numbers' }
+        ];
+
+        // Optimized CharacterSlot component
+        const CharacterSlot = memo(({ 
+            char, 
+            color, 
+            isBan = false, 
+            team, 
+            index, 
+            isLocked,
+            playerName,
+            updatePlayerName,
+            fontSettings,
+            rounding,
+            swapSource,
+            role,
+            handleSlotClick,
+            lockSlot,
+            setSwapSource
+        }) => {
+            const handleNameChange = useCallback((e) => {
+                updatePlayerName(team, index, e.target.value);
+            }, [team, index, updatePlayerName]);
+
+            const handleClick = useCallback(() => {
+                handleSlotClick(team, index);
+            }, [team, index, handleSlotClick]);
+
+            const handleLockClick = useCallback((e) => {
+                e.stopPropagation();
+                lockSlot(team, index);
+            }, [team, index, lockSlot]);
+
+            const handleSwapClick = useCallback((e) => {
+                e.stopPropagation();
+                setSwapSource({ team, index, showMenu: false });
+            }, [team, index, setSwapSource]);
+
+            const handleCancelClick = useCallback((e) => {
+                e.stopPropagation();
+                setSwapSource(null);
+            }, [setSwapSource]);
+
+            return (
+                <div 
+                    onClick={!isBan ? handleClick : undefined}
+                    className={`character-box ${!char ? 'animate-pulse' : ''}`}
+                    style={{ 
+                        backgroundColor: `${color}80`, 
+                        borderColor: swapSource?.team === team && swapSource?.index === index ? '#fff' : (isLocked ? '#4ade80' : color), 
+                        borderRadius: `${rounding}px`,
+                        fontFamily: fontSettings.playerNames,
+                        cursor: (!isBan && role === 'host') ? 'pointer' : 'default'
+                    }}
+                >
+                    {char ? (
+                        <>
+                            <img src={char.image} className="absolute inset-0 w-full h-full object-cover" alt={char.name} />
+                            <div className="absolute bottom-0 w-full bg-gradient-to-t from-black/90 to-transparent p-2 text-center">
+                                <div className="text-[9px] md:text-[11px] font-bold uppercase truncate mb-1">
+                                    {char.name}
+                                </div>
+                                <input 
+                                    type="text"
+                                    value={playerName || ''}
+                                    onChange={handleNameChange}
+                                    placeholder="PLAYER"
+                                    className="w-full bg-black/60 text-white text-center player-name-input rounded outline-none border border-white/20"
+                                    style={{ fontFamily: fontSettings.playerNames }}
+                                    readOnly={role !== 'host'}
+                                />
+                            </div>
+                            {isBan && (
+                                <div className="absolute inset-0 flex items-center justify-center bg-red-600/40 font-black text-3xl text-red-500">
+                                    X
+                                </div>
+                            )}
+                            {isLocked && <div className="absolute top-1 right-1 bg-green-500 rounded-full p-1 shadow-lg z-10"><div className="w-2 h-2 bg-white rounded-full"></div></div>}
+                            
+                            {swapSource?.showMenu && swapSource.team === team && swapSource.index === index && role === 'host' && (
+                                <div className="absolute inset-0 bg-black/90 flex flex-col items-center justify-center gap-2 z-20">
+                                    <button onClick={handleLockClick} className="w-[85%] py-2 bg-green-500 text-[10px] font-black rounded-lg uppercase">LOCK</button>
+                                    <button onClick={handleSwapClick} className="w-[85%] py-2 bg-blue-500 text-[10px] font-black rounded-lg uppercase">SWAP</button>
+                                    <button onClick={handleCancelClick} className="w-[85%] py-2 bg-white/10 text-[10px] font-black rounded-lg uppercase">CANCEL</button>
+                                </div>
+                            )}
+                        </>
+                    ) : (
+                        <div className="flex flex-col items-center justify-center p-4">
+                            <div className="opacity-30 uppercase font-black text-xs mb-2" style={{ color: color }}>{isBan ? 'BAN' : 'PICK'}</div>
+                            <input 
+                                type="text"
+                                value={playerName || ''}
+                                onChange={handleNameChange}
+                                placeholder="PLAYER"
+                                className="w-full bg-black/40 text-white text-center player-name-input rounded outline-none border border-white/20"
+                                style={{ fontFamily: fontSettings.playerNames }}
+                                readOnly={role !== 'host'}
+                            />
+                        </div>
+                    )}
+                </div>
+            );
+        });
+
+        // Optimized ClockDisplay component
+        const ClockDisplay = memo(({ timer, selectedClockStyle, isPaused, isSwapPhase, timers, fontSettings }) => {
+            const selectedClock = clockStyles.find(c => c.id === selectedClockStyle) || clockStyles[0];
+            
+            return (
+                <div className="relative flex flex-col items-center justify-center timer-no-blink">
+                    <div className="relative">
+                        <div className="absolute w-28 h-28 border-4 border-white/5 rounded-full" />
+                        <div className="absolute w-28 h-28 border-4 border-[#C49BFF] rounded-full border-t-transparent" style={{ transform: `rotate(${(timer / (isSwapPhase ? timers.swapPhase : timers.pickPhase)) * 360}deg)` }} />
+                        <div className={`text-5xl font-black ${selectedClock.class} ${isPaused ? 'text-red-500 animate-pulse' : 'text-white'}`}>
+                            {String(timer).padStart(2, '0')}
+                        </div>
+                    </div>
+                    <div className="mt-2 text-xs opacity-70" style={{ fontFamily: fontSettings.timer }}>
+                        {selectedClock.name} Style
+                    </div>
+                </div>
+            );
+        });
+
+        // Optimized DynamicBG component
+        const DynamicBG = memo(({ bgImage, page, videoLoaded, setVideoLoaded }) => {
+            const videoRef = useRef(null);
+
+            useEffect(() => {
+                if (bgImage && bgImage.startsWith('data:video')) {
+                    setVideoLoaded(false);
+                    if (videoRef.current) {
+                        videoRef.current.load();
+                        videoRef.current.oncanplaythrough = () => {
+                            setVideoLoaded(true);
+                        };
+                    }
+                }
+            }, [bgImage, setVideoLoaded]);
+
+            return (
+                <div className="fixed inset-0 z-0 overflow-hidden video-container">
+                    {page === 'draft' && bgImage ? (
+                        bgImage.startsWith('data:video') ? (
+                            <>
+                                <video 
+                                    ref={videoRef}
+                                    autoPlay 
+                                    loop 
+                                    muted 
+                                    playsInline
+                                    preload="auto"
+                                    className="w-full h-full object-cover"
+                                    onLoadedData={() => setVideoLoaded(true)}
+                                    onError={() => setVideoLoaded(false)}
+                                >
+                                    <source src={bgImage} type="video/mp4" />
+                                </video>
+                                <div className="video-overlay"></div>
+                                {!videoLoaded && (
+                                    <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+                                        <div className="text-white">Loading video...</div>
+                                    </div>
+                                )}
+                            </>
+                        ) : bgImage.startsWith('linear-gradient') ? (
+                            <div className="w-full h-full" style={{ background: bgImage }}></div>
+                        ) : (
+                            <img src={bgImage} className="w-full h-full object-cover" alt="Background" />
+                        )
+                    ) : page === 'welcome' || page === 'setup' || false ? (
+                        <div className="absolute inset-0 bg-gradient-to-b from-[#FFD1B9] via-[#A855F7] to-[#1E0B36]">
+                            <div className="absolute inset-0 overflow-hidden pointer-events-none opacity-50">
+                                <div className="absolute w-[200%] h-[200%] top-[-50%] left-[-50%] bg-[radial-gradient(circle,rgba(255,255,255,0.1)_1px,transparent_1px)] bg-[length:50px_50px] animate-pulse" />
+                                <div className="absolute inset-0 bg-black/20" />
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="absolute inset-0 bg-gradient-to-b from-[#FFD1B9] via-[#A855F7] to-[#1E0B36]" />
+                    )}
+                </div>
+            );
+        });
+
+        // Optimized DraftPage component
+        const DraftPage = memo(({
+            role,
+            page,
+            isPaused,
+            timer,
+            timers,
+            activeTimer,
+            selectedClockStyle,
+            fontSettings,
+            blueTeam,
+            redTeam,
+            scores,
+            rounding,
+            uiColors,
+            turn,
+            turnSequence,
+            isSwapPhase,
+            swapSource,
+            characters,
+            usedIds,
+            showPicker,
+            bgImage,
+            setBgImage,
+            setPage,
+            setIsMenuOpen,
+            setShowFontSettings,
+            setShowTimerSettings,
+            setShowPicker,
+            updatePlayerName,
+            updateTeamName,
+            updateTeamLogo,
+            updateScore,
+            togglePause,
+            resetDraft,
+            selectCharacter,
+            handleSlotClick,
+            lockSlot,
+            setSwapSource,
+            handleFileUpload,
+            getDynamicTurnLabel
+        }) => {
+            const [localBluePlayers, setLocalBluePlayers] = useState(blueTeam.players);
+            const [localRedPlayers, setLocalRedPlayers] = useState(redTeam.players);
+            const [localScores, setLocalScores] = useState(scores);
+            const [localBlueName, setLocalBlueName] = useState(blueTeam.name);
+            const [localRedName, setLocalRedName] = useState(redTeam.name);
+
+            // Batch updates to prevent blinking
+            useEffect(() => {
+                setLocalBluePlayers(blueTeam.players);
+            }, [blueTeam.players]);
+
+            useEffect(() => {
+                setLocalRedPlayers(redTeam.players);
+            }, [redTeam.players]);
+
+            useEffect(() => {
+                setLocalScores(scores);
+            }, [scores]);
+
+            useEffect(() => {
+                setLocalBlueName(blueTeam.name);
+            }, [blueTeam.name]);
+
+            useEffect(() => {
+                setLocalRedName(redTeam.name);
+            }, [redTeam.name]);
+
+            const handleBlueNameChange = useCallback((e) => {
+                const value = e.target.value.toUpperCase();
+                setLocalBlueName(value);
+                updateTeamName('blue', value);
+            }, [updateTeamName]);
+
+            const handleRedNameChange = useCallback((e) => {
+                const value = e.target.value.toUpperCase();
+                setLocalRedName(value);
+                updateTeamName('red', value);
+            }, [updateTeamName]);
+
+            const handleBlueScoreChange = useCallback((delta) => {
+                setLocalScores(prev => ({
+                    ...prev,
+                    blue: Math.max(0, prev.blue + delta)
+                }));
+                updateScore('blue', delta);
+            }, [updateScore]);
+
+            const handleRedScoreChange = useCallback((delta) => {
+                setLocalScores(prev => ({
+                    ...prev,
+                    red: Math.max(0, prev.red + delta)
+                }));
+                updateScore('red', delta);
+            }, [updateScore]);
+
+            return (
+                <div className="h-screen w-full flex flex-col relative z-10 animate-in fade-in duration-500 overflow-hidden draft-page">
+                    {/* HEADER */}
+                    <div className="flex justify-center gap-4 p-4 bg-black/40 backdrop-blur-md border-b border-white/10 shrink-0">
+                        {role === 'host' ? (
+                            <>
+                                <button onClick={() => setPage('setup')} className="p-2 px-4 bg-white/10 rounded-lg text-xs font-bold uppercase flex items-center gap-2 hover:bg-white/20"><Icon name="ArrowLeft" size={14} /> Back</button>
+                                <label className="p-2 px-4 bg-white/10 rounded-lg cursor-pointer flex items-center gap-2 text-xs font-bold uppercase hover:bg-white/20">
+                                    <Icon name="ImageIcon" size={14} /> BG
+                                    <input type="file" className="hidden" onChange={(e) => handleFileUpload(e, setBgImage, 'bg')} accept="image/*,video/*" />
+                                </label>
+                                <button onClick={() => setIsMenuOpen(true)} className="p-2 px-4 bg-white/10 rounded-lg flex items-center gap-2 text-xs font-bold uppercase hover:bg-white/20"><Icon name="Palette" size={14} /> Style</button>
+                                <button onClick={() => setShowFontSettings(true)} className="p-2 px-4 bg-white/10 rounded-lg flex items-center gap-2 text-xs font-bold uppercase hover:bg-white/20"><Icon name="Type" size={14} /> Font</button>
+                                <button onClick={() => setShowTimerSettings(true)} className="p-2 px-4 bg-blue-600/80 rounded-lg flex items-center gap-2 text-xs font-bold uppercase hover:bg-blue-600">
+                                    <Icon name="Timer" size={14} /> Timer
+                                </button>
+                                <button onClick={resetDraft} className="p-2 px-4 bg-[#C49BFF]/20 text-white rounded-lg flex items-center gap-2 text-xs font-bold uppercase hover:bg-[#C49BFF]/40 border border-[#C49BFF]/30"><Icon name="Settings2" size={14} /> Reset</button>
+                                <button onClick={togglePause} className={`p-2 px-6 rounded-lg flex items-center gap-2 text-xs font-bold uppercase transition-all shadow-lg ${isPaused ? 'bg-red-500' : 'bg-green-600'}`}>
+                                    {isPaused ? (
+                                        <>
+                                            <Icon name="PlayCircle" size={14} /> Resume
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Icon name="StopCircle" size={14} /> Pause
+                                        </>
+                                    )}
+                                </button>
+                            </>
+                        ) : (
+                            <div className="flex items-center gap-4">
+                                <div className={`p-2 px-6 rounded-lg text-xs font-black uppercase border ${isPaused ? 'border-red-500 text-red-500 bg-red-500/10' : 'border-green-500 text-green-500 bg-green-500/10'}`}>
+                                    Status: {isPaused ? 'PAUSED' : 'LIVE'}
+                                </div>
+                                <div className="p-2 px-4 bg-blue-500/20 rounded-lg text-xs font-black uppercase text-blue-400 border border-blue-500/30">
+                                    Role: SPECTATOR
+                                </div>
+                                <div className="p-2 px-4 bg-gray-500/20 rounded-lg text-xs font-black uppercase text-gray-400 border border-gray-500/30">
+                                    View Only
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="flex-1 flex flex-col items-center justify-center p-4">
+                        <div className="w-full max-w-7xl grid grid-cols-1 md:grid-cols-3 items-center gap-8 mb-6">
+                            {/* LEFT TEAM */}
+                            <div className="flex items-center gap-4">
+                                <label className={`shrink-0 w-20 h-20 bg-white/10 border-2 border-dashed border-white/20 rounded-2xl flex items-center justify-center cursor-pointer overflow-hidden ${role !== 'host' ? 'pointer-events-none' : ''}`}>
+                                    {blueTeam.logo ? <img src={blueTeam.logo} className="w-full h-full object-contain" /> : <Icon name="Upload" size={20} className="opacity-20" />}
+                                    <input type="file" className="hidden" onChange={(e) => handleFileUpload(e, (img) => updateTeamLogo('blue', img), 'logo')} />
+                                </label>
+                                <div className="flex flex-col flex-1">
+                                    <input 
+                                        readOnly={role !== 'host'}
+                                        value={localBlueName} 
+                                        onChange={handleBlueNameChange}
+                                        style={{ color: uiColors.leftTeam, fontFamily: fontSettings.teamNames }} 
+                                        className="bg-transparent team-name-input font-black outline-none uppercase w-full" 
+                                    />
+                                    {/* SCOREBOARD FOR BLUE TEAM */}
+                                    <div className="flex items-center gap-2 mt-2">
+                                        <Icon name="Trophy" size={16} className="text-yellow-400" />
+                                        <div className="flex items-center gap-2">
+                                            <button 
+                                                onClick={() => handleBlueScoreChange(-1)}
+                                                disabled={role !== 'host'}
+                                                className="w-6 h-6 bg-red-500/20 rounded flex items-center justify-center text-xs font-bold hover:bg-red-500/30 disabled:opacity-30"
+                                            >
+                                                -
+                                            </button>
+                                            <div 
+                                                style={{ fontFamily: fontSettings.scoreboard }}
+                                                className="score-number font-bold bg-black/30 px-3 py-1 rounded-lg min-w-[4rem] text-center"
+                                            >
+                                                {localScores.blue}
+                                            </div>
+                                            <button 
+                                                onClick={() => handleBlueScoreChange(1)}
+                                                disabled={role !== 'host'}
+                                                className="w-6 h-6 bg-green-500/20 rounded flex items-center justify-center text-xs font-bold hover:bg-green-500/30 disabled:opacity-30"
+                                            >
+                                                +
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* TIMER & DYNAMIC PHASE LABEL */}
+                            <div className="flex flex-col items-center justify-center">
+                                <div style={{ color: uiColors.middleBox, fontFamily: fontSettings.notification }} className="text-xl font-black italic mb-1 tracking-widest uppercase text-center drop-shadow-lg min-h-[1.75rem] px-4">
+                                    {getDynamicTurnLabel()}
+                                </div>
+                                <ClockDisplay 
+                                    timer={timer}
+                                    selectedClockStyle={selectedClockStyle}
+                                    isPaused={isPaused}
+                                    isSwapPhase={isSwapPhase}
+                                    timers={timers}
+                                    fontSettings={fontSettings}
+                                />
+                                <div className="mt-2 text-xs opacity-70" style={{ fontFamily: fontSettings.timer }}>
+                                    Preset: 
+                                    <span className="ml-1 font-bold">
+                                        {activeTimer === 'banPhase' && 'Ban Phase'}
+                                        {activeTimer === 'pickPhase' && 'Pick Phase'}
+                                        {activeTimer === 'swapPhase' && 'Swap Phase'}
+                                        {activeTimer === 'custom1' && '30s'}
+                                        {activeTimer === 'custom2' && '60s'}
+                                        {activeTimer === 'custom3' && '90s'}
+                                        {activeTimer === 'custom4' && '120s'}
+                                        {activeTimer === 'custom5' && '150s'}
+                                    </span>
+                                </div>
+                            </div>
+
+                            {/* RIGHT TEAM */}
+                            <div className="flex items-center justify-end gap-4 text-right">
+                                <div className="flex flex-col flex-1 items-end">
+                                    <input 
+                                        readOnly={role !== 'host'}
+                                        value={localRedName} 
+                                        onChange={handleRedNameChange}
+                                        style={{ color: uiColors.rightTeam, fontFamily: fontSettings.teamNames }} 
+                                        className="bg-transparent team-name-input font-black outline-none uppercase text-right w-full" 
+                                    />
+                                    {/* SCOREBOARD FOR RED TEAM */}
+                                    <div className="flex items-center gap-2 mt-2 justify-end">
+                                        <div className="flex items-center gap-2">
+                                            <button 
+                                                onClick={() => handleRedScoreChange(-1)}
+                                                disabled={role !== 'host'}
+                                                className="w-6 h-6 bg-red-500/20 rounded flex items-center justify-center text-xs font-bold hover:bg-red-500/30 disabled:opacity-30"
+                                            >
+                                                -
+                                            </button>
+                                            <div 
+                                                style={{ fontFamily: fontSettings.scoreboard }}
+                                                className="score-number font-bold bg-black/30 px-3 py-1 rounded-lg min-w-[4rem] text-center"
+                                            >
+                                                {localScores.red}
+                                            </div>
+                                            <button 
+                                                onClick={() => handleRedScoreChange(1)}
+                                                disabled={role !== 'host'}
+                                                className="w-6 h-6 bg-green-500/20 rounded flex items-center justify-center text-xs font-bold hover:bg-green-500/30 disabled:opacity-30"
+                                            >
+                                                +
+                                            </button>
+                                        </div>
+                                        <Icon name="Trophy" size={16} className="text-yellow-400" />
+                                    </div>
+                                </div>
+                                <label className={`shrink-0 w-20 h-20 bg-white/10 border-2 border-dashed border-white/20 rounded-2xl flex items-center justify-center cursor-pointer overflow-hidden ${role !== 'host' ? 'pointer-events-none' : ''}`}>
+                                    {redTeam.logo ? <img src={redTeam.logo} className="w-full h-full object-contain" /> : <Icon name="Upload" size={20} className="opacity-20" />}
+                                    <input type="file" className="hidden" onChange={(e) => handleFileUpload(e, (img) => updateTeamLogo('red', img), 'logo')} />
+                                </label>
+                            </div>
+                        </div>
+
+                        <div className="w-full max-w-7xl flex flex-col md:flex-row gap-6 items-stretch mb-8">
+                            {/* TEAM BLUE BOXES */}
+                            <div className="flex-1 grid grid-cols-4 gap-3">
+                                {blueTeam.picks.map((p, i) => (
+                                    <CharacterSlot 
+                                        key={`blue-${i}`}
+                                        char={p} 
+                                        color={uiColors.leftBox} 
+                                        team="blue" 
+                                        index={i} 
+                                        isLocked={blueTeam.locked[i]} 
+                                        playerName={localBluePlayers[i]}
+                                        updatePlayerName={updatePlayerName}
+                                        fontSettings={fontSettings}
+                                        rounding={rounding}
+                                        swapSource={swapSource}
+                                        role={role}
+                                        handleSlotClick={handleSlotClick}
+                                        lockSlot={lockSlot}
+                                        setSwapSource={setSwapSource}
+                                    />
+                                ))}
+                                <div className="col-start-1 col-end-2 mt-2">
+                                    <CharacterSlot 
+                                        char={blueTeam.ban} 
+                                        color={uiColors.leftBan} 
+                                        isBan={true}
+                                        playerName=""
+                                        updatePlayerName={updatePlayerName}
+                                        fontSettings={fontSettings}
+                                        rounding={rounding}
+                                        swapSource={null}
+                                        role={role}
+                                        handleSlotClick={() => {}}
+                                        lockSlot={() => {}}
+                                        setSwapSource={() => {}}
+                                    />
+                                </div>
+                            </div>
+                            
+                            <div className="hidden md:flex flex-col items-center justify-center w-32 shrink-0 opacity-10">
+                                <Icon name="ImageIcon" size={24} />
+                            </div>
+                            
+                            <div className="flex-1 grid grid-cols-4 gap-3">
+                                {redTeam.picks.map((p, i) => (
+                                    <CharacterSlot 
+                                        key={`red-${i}`}
+                                        char={p} 
+                                        color={uiColors.rightBox} 
+                                        team="red" 
+                                        index={i} 
+                                        isLocked={redTeam.locked[i]} 
+                                        playerName={localRedPlayers[i]}
+                                        updatePlayerName={updatePlayerName}
+                                        fontSettings={fontSettings}
+                                        rounding={rounding}
+                                        swapSource={swapSource}
+                                        role={role}
+                                        handleSlotClick={handleSlotClick}
+                                        lockSlot={lockSlot}
+                                        setSwapSource={setSwapSource}
+                                    />
+                                ))}
+                                <div className="col-start-4 col-end-5 mt-2">
+                                    <CharacterSlot 
+                                        char={redTeam.ban} 
+                                        color={uiColors.rightBan} 
+                                        isBan={true}
+                                        playerName=""
+                                        updatePlayerName={updatePlayerName}
+                                        fontSettings={fontSettings}
+                                        rounding={rounding}
+                                        swapSource={null}
+                                        role={role}
+                                        handleSlotClick={() => {}}
+                                        lockSlot={() => {}}
+                                        setSwapSource={() => {}}
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* CHARACTER PICKER DRAWER - Only for Host */}
+                    {role === 'host' && (
+                        <div className="mt-auto shrink-0 relative z-[60]">
+                            <button 
+                                onClick={() => setShowPicker(!showPicker)} 
+                                className="mx-auto block mb-[-12px] w-12 h-12 bg-black rounded-full flex items-center justify-center border-t border-white/20 hover:bg-[#C49BFF] hover:text-black transition-all shadow-[0_-4px_20px_rgba(0,0,0,0.5)] cursor-pointer"
+                            >
+                                {showPicker ? <Icon name="ChevronDown" size={28} /> : <Icon name="ChevronUp" size={28} />}
+                            </button>
+                            <div 
+                                className={`fixed inset-x-0 bottom-0 bg-black/98 backdrop-blur-3xl border-t-2 border-white/20 transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] overflow-hidden shadow-[0_-20px_50px_rgba(0,0,0,0.8)] ${showPicker ? 'h-full' : 'h-0'}`}
+                            >
+                                <div className="w-full h-full p-8 flex flex-col">
+                                    <div className="flex items-center justify-between mb-8 shrink-0">
+                                        <h3 className="text-4xl font-black italic tracking-widest uppercase text-[#C49BFF]">Choose Character</h3>
+                                        <div className="flex items-center gap-4">
+                                            <div className="px-6 py-2 bg-white/10 rounded-full text-sm font-black uppercase tracking-widest">{characters.length} Roster Size</div>
+                                            <button onClick={() => setShowPicker(false)} className="p-3 bg-white/10 rounded-full hover:bg-red-500 transition-colors"><Icon name="X" size={24}/></button>
+                                        </div>
+                                    </div>
+                                    
+                                    <div className="flex-1 overflow-y-auto custom-scroll pr-4">
+                                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 gap-6 pb-24">
+                                            {characters.map(char => {
+                                                const isSelected = usedIds.has(char.id);
+                                                return (
+                                                    <button 
+                                                        key={char.id} 
+                                                        disabled={isSelected || isSwapPhase || isPaused}
+                                                        onClick={() => selectCharacter(char)}
+                                                        className={`group relative aspect-[3/4.5] rounded-3xl overflow-hidden border-4 transition-all duration-300 smooth-transition ${isSelected || isSwapPhase || isPaused ? 'opacity-20 grayscale cursor-not-allowed border-red-900/30' : 'border-white/10 hover:border-[#C49BFF] hover:scale-105 active:scale-95 shadow-2xl'}`}
+                                                    >
+                                                        <img src={char.image} className="w-full h-full object-cover" />
+                                                        {isSelected && <div className="absolute inset-0 flex items-center justify-center bg-black/70 font-black text-6xl text-red-600">X</div>}
+                                                        <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black via-black/80 to-transparent p-4">
+                                                            <div className="text-lg font-black uppercase truncate text-center drop-shadow-md tracking-tighter mb-1">{char.name}</div>
+                                                            {!isSelected && !isSwapPhase && !isPaused && (
+                                                                <div className="text-[10px] font-black text-[#C49BFF] text-center tracking-[0.2em] opacity-0 group-hover:opacity-100 transition-opacity">PICK ME</div>
+                                                            )}
+                                                        </div>
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        });
+
+        function App() {
+            // --- AUTH & ROOM STATE ---
+            const [role, setRole] = useState(null); // 'host' or 'spectator'
+            const [entryStep, setEntryStep] = useState('role-select'); 
+
+            // --- UI STATE ---
+            const [page, setPage] = useState('welcome');
+            const [isPaused, setIsPaused] = useState(true); 
+            const [isMenuOpen, setIsMenuOpen] = useState(false);
+            const [showPicker, setShowPicker] = useState(false);
+            const [showFontSettings, setShowFontSettings] = useState(false);
+            const [showTimerSettings, setShowTimerSettings] = useState(false);
+            const [videoLoaded, setVideoLoaded] = useState(false);
+            const [isLoading, setIsLoading] = useState(false);
+            
+            // Timer Settings
+            const [timers, setTimers] = useState({
+                banPhase: 45,
+                pickPhase: 45,
+                swapPhase: 60,
+                custom1: 30,
+                custom2: 60,
+                custom3: 90,
+                custom4: 120,
+                custom5: 150
+            });
+            const [activeTimer, setActiveTimer] = useState('pickPhase');
+            const [timer, setTimer] = useState(45);
+            const [selectedClockStyle, setSelectedClockStyle] = useState('digital');
+
+            // Font Settings
+            const [fontSettings, setFontSettings] = useState({
+                teamNames: 'Anton',
+                playerNames: 'Bebas Neue',
+                scoreboard: 'Orbitron',
+                timer: 'Orbitron',
+                notification: 'Russo One'
+            });
+
+            // Character state
+            const [characters, setCharacters] = useState([]);
+            const [tempName, setTempName] = useState('');
+            const [tempImage, setTempImage] = useState(null);
+            const [bgImage, setBgImage] = useState(null);
+            
+            const [uiColors, setUiColors] = useState({
+                leftName: '#ffffff', leftBox: '#A855F7', leftTeam: '#ffffff', leftBan: '#ef4444',
+                rightName: '#ffffff', rightBox: '#3B82F6', rightTeam: '#ffffff', rightBan: '#ef4444',
+                middleBox: '#ffffff', logoBox: '#ffffff'
+            });
+            const [rounding, setRounding] = useState(12);
+
+            // Scoreboard state
+            const [scores, setScores] = useState({
+                blue: 0,
+                red: 0
+            });
+
+            // Draft Logic
+            const [turn, setTurn] = useState(0); 
+            const [blueTeam, setBlueTeam] = useState({ 
+                name: 'TEAM BLUE', logo: null, players: ['', '', '', ''], picks: [null, null, null, null], ban: null, locked: [false, false, false, false]
+            });
+            const [redTeam, setRedTeam] = useState({ 
+                name: 'TEAM RED', logo: null, players: ['', '', '', ''], picks: [null, null, null, null], ban: null, locked: [false, false, false, false]
+            });
+            const [usedIds, setUsedIds] = useState(new Set());
+            const [swapSource, setSwapSource] = useState(null);
+            const [hostPasswordInput, setHostPasswordInput] = useState('');
+
+            const turnSequence = [
+                { team: 'blue', type: 'ban' },
+                { team: 'red', type: 'ban' },
+                { team: 'blue', type: 'pick' },
+                { team: 'red', type: 'pick' },
+                { team: 'red', type: 'pick' },
+                { team: 'blue', type: 'pick' },
+                { team: 'blue', type: 'pick' },
+                { team: 'red', type: 'pick' },
+                { team: 'red', type: 'pick' },
+                { team: 'blue', type: 'pick' }
+            ];
+
+            const isSwapPhase = turn >= turnSequence.length;
+
+            // Timer effect - FIXED: No blinking
+            useEffect(() => {
+                let interval;
+                if (page === 'draft' && timer > 0 && !isPaused && role === 'host') {
+                    interval = setInterval(() => {
+                        setTimer(prev => {
+                            if (prev <= 1) {
+                                clearInterval(interval);
+                                return 0;
+                            }
+                            return prev - 1;
+                        });
+                    }, 1000);
+                }
+                return () => {
+                    if (interval) clearInterval(interval);
+                };
+            }, [page, timer, isPaused, role]);
+
+            // Auto-save characters
+            useEffect(() => {
+                if (role === 'host' && characters.length > 0) {
+                    localStorage.setItem('draft_characters', JSON.stringify(characters));
+                }
+            }, [characters, role]);
+
+            // Auto-save timer settings
+            useEffect(() => {
+                if (role === 'host') {
+                    localStorage.setItem('draft_timers', JSON.stringify(timers));
+                }
+            }, [timers, role]);
+
+            // Load saved timers
+            useEffect(() => {
+                if (role === 'host') {
+                    const savedTimers = localStorage.getItem('draft_timers');
+                    if (savedTimers) {
+                        try {
+                            setTimers(JSON.parse(savedTimers));
+                        } catch (e) {
+                            console.error('Error loading timers:', e);
+                        }
+                    }
+                }
+            }, [role]);
+
+            // Load saved characters
+            useEffect(() => {
+                const savedCharacters = localStorage.getItem('draft_characters');
+                if (savedCharacters) {
+                    try {
+                        setCharacters(JSON.parse(savedCharacters));
+                    } catch (e) {
+                        console.error('Error loading characters:', e);
+                    }
+                }
+            }, []);
+
+            // Set default background
+            useEffect(() => {
+                if (!bgImage && page === 'draft') {
+                    setBgImage('linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), url(https://images.unsplash.com/photo-1542751371-adc38448a05e?ixlib=rb-1.2.1&auto=format&fit=crop&w=2850&q=80)');
+                }
+            }, [page, bgImage]);
+
+            // Functions
+            const getDynamicTurnLabel = useCallback(() => {
+                if (isPaused) return "WAITING FOR HOST";
+                if (isSwapPhase) return "LOCK OR SWAP";
+                
+                const current = turnSequence[turn];
+                if (!current) return "DRAFT COMPLETE";
+                
+                const teamName = current.team === 'blue' ? blueTeam.name : redTeam.name;
+                const action = current.type === 'ban' ? 'BANNING' : 'PICKING';
+                
+                return `${teamName} ${action}`;
+            }, [isPaused, isSwapPhase, turn, blueTeam.name, redTeam.name, turnSequence]);
+
+            const handleFileUpload = useCallback((e, callback, type = null) => {
+                if (role !== 'host' && type !== 'logo') return; 
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                        const result = reader.result;
+                        callback(result);
+                    };
+                    reader.readAsDataURL(file);
+                }
+            }, [role]);
+
+            const addCharacterToRoster = useCallback(() => {
+                if (role !== 'host') return;
+                if (tempName && tempImage) {
+                    const newChar = { 
+                        id: Date.now(), 
+                        name: tempName.toUpperCase(), 
+                        image: tempImage 
+                    };
+                    
+                    setCharacters(prev => [...prev, newChar]);
+                    setTempName('');
+                    setTempImage(null);
+                    
+                    localStorage.setItem('draft_characters', JSON.stringify([...characters, newChar]));
+                }
+            }, [role, tempName, tempImage, characters]);
+
+            const selectCharacter = useCallback((char) => {
+                if (role !== 'host') return; // Only host can select
+                if (isPaused) return; 
+                if (usedIds.has(char.id) || isSwapPhase) return;
+                
+                const currentTurn = turnSequence[turn];
+                if (!currentTurn) return;
+
+                const charId = char.id;
+                setUsedIds(prev => new Set([...prev, charId]));
+                
+                if (currentTurn.team === 'blue') {
+                    if (currentTurn.type === 'ban') {
+                        setBlueTeam(prev => ({ ...prev, ban: char }));
+                    } else {
+                        const newPicks = [...blueTeam.picks];
+                        const emptyIdx = newPicks.findIndex(p => p === null);
+                        if (emptyIdx !== -1) newPicks[emptyIdx] = char;
+                        setBlueTeam(prev => ({ ...prev, picks: newPicks }));
+                    }
+                } else {
+                    if (currentTurn.type === 'ban') {
+                        setRedTeam(prev => ({ ...prev, ban: char }));
+                    } else {
+                        const newPicks = [...redTeam.picks];
+                        const emptyIdx = newPicks.findIndex(p => p === null);
+                        if (emptyIdx !== -1) newPicks[emptyIdx] = char;
+                        setRedTeam(prev => ({ ...prev, picks: newPicks }));
+                    }
+                }
+                
+                setTurn(prev => prev + 1);
+                // Set timer based on next phase
+                const nextTurn = turn + 1;
+                if (nextTurn >= turnSequence.length) {
+                    setTimer(timers.swapPhase);
+                    setActiveTimer('swapPhase');
+                } else {
+                    const nextPhase = turnSequence[nextTurn].type;
+                    if (nextPhase === 'ban') {
+                        setTimer(timers.banPhase);
+                        setActiveTimer('banPhase');
+                    } else {
+                        setTimer(timers.pickPhase);
+                        setActiveTimer('pickPhase');
+                    }
+                }
+                setShowPicker(false);
+            }, [role, isPaused, usedIds, isSwapPhase, turn, turnSequence, blueTeam.picks, redTeam.picks, timers]);
+
+            const handleSlotClick = useCallback((team, index) => {
+                if (role !== 'host') return; // Only host can click
+                if (!isSwapPhase || isPaused) return;
+
+                const teamData = team === 'blue' ? blueTeam : redTeam;
+                if (teamData.locked[index]) return;
+
+                if (swapSource && !swapSource.showMenu) {
+                    if (swapSource.team === team && swapSource.index === index) {
+                        setSwapSource(null);
+                        return;
+                    }
+                    if (swapSource.team === team) {
+                        const newPicks = [...teamData.picks];
+                        const temp = newPicks[swapSource.index];
+                        newPicks[swapSource.index] = newPicks[index];
+                        newPicks[index] = temp;
+                        
+                        if (team === 'blue') {
+                            setBlueTeam(prev => ({...prev, picks: newPicks}));
+                        } else {
+                            setRedTeam(prev => ({...prev, picks: newPicks}));
+                        }
+                        setSwapSource(null);
+                    } else {
+                        setSwapSource(null);
+                    }
+                } else {
+                    setSwapSource({ team, index, showMenu: true });
+                }
+            }, [role, isSwapPhase, isPaused, blueTeam, redTeam, swapSource]);
+
+            const lockSlot = useCallback((team, index) => {
+                if (role !== 'host') return;
+                
+                if (team === 'blue') {
+                    const newLocked = [...blueTeam.locked];
+                    newLocked[index] = true;
+                    setBlueTeam(prev => ({...prev, locked: newLocked}));
+                } else {
+                    const newLocked = [...redTeam.locked];
+                    newLocked[index] = true;
+                    setRedTeam(prev => ({...prev, locked: newLocked}));
+                }
+                setSwapSource(null);
+            }, [role, blueTeam.locked, redTeam.locked]);
+
+            const resetDraft = useCallback(() => {
+                if (role !== 'host') return;
+                
+                setTurn(0);
+                setTimer(timers.banPhase);
+                setActiveTimer('banPhase');
+                setIsPaused(true);
+                setUsedIds(new Set());
+                setBlueTeam(prev => ({...prev, picks: [null,null,null,null], ban: null, locked: [false, false, false, false]}));
+                setRedTeam(prev => ({...prev, picks: [null,null,null,null], ban: null, locked: [false, false, false, false]}));
+                setSwapSource(null);
+            }, [role, timers.banPhase]);
+
+            // FIXED: Player name update without blinking
+            const updatePlayerName = useCallback((team, idx, val) => {
+                if (role !== 'host') return;
+                
+                if (team === 'blue') {
+                    setBlueTeam(prev => {
+                        const newPlayers = [...prev.players];
+                        newPlayers[idx] = val;
+                        return { ...prev, players: newPlayers };
+                    });
+                } else {
+                    setRedTeam(prev => {
+                        const newPlayers = [...prev.players];
+                        newPlayers[idx] = val;
+                        return { ...prev, players: newPlayers };
+                    });
+                }
+            }, [role]);
+
+            // FIXED: Team name update without blinking
+            const updateTeamName = useCallback((team, name) => {
+                if (role !== 'host') return;
+                
+                if (team === 'blue') {
+                    setBlueTeam(prev => ({...prev, name}));
+                } else {
+                    setRedTeam(prev => ({...prev, name}));
+                }
+            }, [role]);
+
+            const updateTeamLogo = useCallback((team, logo) => {
+                if (role !== 'host') return;
+                
+                if (team === 'blue') {
+                    setBlueTeam(prev => ({...prev, logo}));
+                } else {
+                    setRedTeam(prev => ({...prev, logo}));
+                }
+            }, [role]);
+
+            // FIXED: Score update without blinking
+            const updateScore = useCallback((team, delta) => {
+                if (role !== 'host') return;
+                
+                setScores(prev => {
+                    const newScore = Math.max(0, prev[team] + delta);
+                    return { ...prev, [team]: newScore };
+                });
+            }, [role]);
+
+            // FIXED: Pause toggle without blinking
+            const togglePause = useCallback(() => {
+                if (role !== 'host') return;
+                
+                setIsPaused(prev => !prev);
+            }, [role]);
+
+            const updateUiColor = useCallback((key, value) => {
+                if (role !== 'host') return;
+                setUiColors(prev => ({...prev, [key]: value}));
+            }, [role]);
+
+            const updateRounding = useCallback((value) => {
+                if (role !== 'host') return;
+                setRounding(value);
+            }, [role]);
+
+            const updateFontSetting = useCallback((key, value) => {
+                if (role !== 'host') return;
+                setFontSettings(prev => ({...prev, [key]: value}));
+            }, [role]);
+
+            const updateClockStyle = useCallback((style) => {
+                if (role !== 'host') return;
+                setSelectedClockStyle(style);
+            }, [role]);
+
+            const updateTimerSetting = useCallback((key, value) => {
+                if (role !== 'host') return;
+                setTimers(prev => ({...prev, [key]: parseInt(value) || 0}));
+            }, [role]);
+
+            const applyTimer = useCallback((timerKey) => {
+                if (role !== 'host') return;
+                setActiveTimer(timerKey);
+                setTimer(timers[timerKey]);
+            }, [role, timers]);
+
+            const exportCharacters = useCallback(() => {
+                const dataStr = JSON.stringify(characters, null, 2);
+                const dataBlob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(dataBlob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `characters-${new Date().toISOString().split('T')[0]}.json`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+            }, [characters]);
+
+            const importCharacters = useCallback((e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    try {
+                        const importedChars = JSON.parse(event.target.result);
+                        if (Array.isArray(importedChars)) {
+                            setCharacters(importedChars);
+                            localStorage.setItem('draft_characters', JSON.stringify(importedChars));
+                            alert(`Imported ${importedChars.length} characters successfully!`);
+                        }
+                    } catch (error) {
+                        alert('Error importing characters: ' + error.message);
+                    }
+                };
+                reader.readAsText(file);
+            }, []);
+
+            const switchToSpectator = useCallback(() => {
+                setRole('spectator');
+                setEntryStep('done');
+                setPage('draft');
+            }, []);
+
+            const switchToHost = useCallback(() => {
+                setRole('host');
+                setEntryStep('done');
+                setPage('draft');
+            }, []);
+
+            // Loading screen
+            if (isLoading) {
+                return (
+                    <div className="min-h-screen flex flex-col items-center justify-center p-6 text-white relative">
+                        <DynamicBG bgImage={bgImage} page={page} videoLoaded={videoLoaded} setVideoLoaded={setVideoLoaded} />
+                        <div className="relative z-10 text-center">
+                            <div className="loading-spinner mb-6"></div>
+                            <h2 className="text-2xl font-bold mb-2">Loading...</h2>
+                            <p className="text-white/60">Please wait</p>
+                        </div>
+                    </div>
+                );
+            }
+
+            // --- ENTRY SCREENS ---
+            if (entryStep === 'role-select') {
+                return (
+                    <div className="min-h-screen flex flex-col items-center justify-center p-6 text-white relative">
+                        <DynamicBG bgImage={bgImage} page={page} videoLoaded={videoLoaded} setVideoLoaded={setVideoLoaded} />
+                        <div className="relative z-10 w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <button onClick={() => setEntryStep('host-pass')} className="aspect-square bg-white/10 backdrop-blur-xl border-4 border-white/20 rounded-[40px] flex flex-col items-center justify-center gap-6 hover:scale-105 transition-all group hover:bg-[#C49BFF]/20 shadow-2xl">
+                                <Icon name="Shield" size={100} className="group-hover:text-[#C49BFF] transition-colors" />
+                                <h2 className="text-4xl font-black uppercase italic tracking-tighter text-center">HOST<br/>CONTROL</h2>
+                            </button>
+                            <button onClick={() => { 
+                                setRole('spectator'); 
+                                setEntryStep('done'); 
+                                setPage('draft'); 
+                            }} className="aspect-square bg-white/10 backdrop-blur-xl border-4 border-white/20 rounded-[40px] flex flex-col items-center justify-center gap-6 hover:scale-105 transition-all group hover:bg-blue-500/20 shadow-2xl">
+                                <Icon name="Eye" size={100} className="group-hover:text-blue-400 transition-colors" />
+                                <h2 className="text-4xl font-black uppercase italic tracking-tighter text-center">SPECTATOR<br/>VIEW</h2>
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (entryStep === 'host-pass') {
+                return (
+                    <div className="min-h-screen flex flex-col items-center justify-center p-6 text-white relative">
+                        <DynamicBG bgImage={bgImage} page={page} videoLoaded={videoLoaded} setVideoLoaded={setVideoLoaded} />
+                        <div className="relative z-10 bg-white/10 backdrop-blur-xl p-12 rounded-[40px] border-4 border-white/20 w-full max-w-md shadow-2xl text-center">
+                            <Icon name="Lock" size={64} className="mx-auto mb-8 text-[#C49BFF]" />
+                            <h2 className="text-2xl font-black uppercase mb-8">Enter Host Password</h2>
+                            <input 
+                                type="password" 
+                                value={hostPasswordInput}
+                                onChange={(e) => setHostPasswordInput(e.target.value)}
+                                placeholder="••••••••••••"
+                                className="w-full bg-black/40 border-2 border-white/20 p-4 rounded-2xl text-center text-2xl font-black mb-6 outline-none"
+                            />
+                            <div className="flex gap-4">
+                                <button onClick={() => setEntryStep('role-select')} className="flex-1 py-4 bg-white/10 rounded-2xl font-black uppercase hover:bg-white/20">Cancel</button>
+                                <button onClick={() => {
+                                    if (hostPasswordInput === 'swagatothegod') {
+                                        setRole('host');
+                                        setEntryStep('done');
+                                        setPage('setup');
+                                        setHostPasswordInput('');
+                                    } else {
+                                        alert('Wrong password! Please try again.');
+                                        setHostPasswordInput('');
+                                    }
+                                }} className="flex-1 py-4 bg-[#C49BFF] text-black rounded-2xl font-black uppercase hover:brightness-110">Access</button>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            // MAIN APP RENDER
+            return (
+                <div className="min-h-screen w-full overflow-hidden font-sans text-white app-container">
+                    <DynamicBG bgImage={bgImage} page={page} videoLoaded={videoLoaded} setVideoLoaded={setVideoLoaded} />
+
+                    {/* Spectator View Indicator */}
+                    {role === 'spectator' && (
+                        <div className="spectator-lock">
+                            <Icon name="Lock" size={16} />
+                            SPECTATOR VIEW - READ ONLY
+                        </div>
+                    )}
+
+                    {/* Role Switcher */}
+                    {page === 'draft' && (
+                        <div className="fixed top-2 right-2 z-50">
+                            <div className="flex items-center gap-2">
+                                <div className={`px-3 py-1 rounded-full text-xs font-bold ${role === 'host' ? 'bg-[#C49BFF] text-black' : 'bg-blue-500 text-white'}`}>
+                                    {role === 'host' ? 'HOST MODE' : 'SPECTATOR MODE'}
+                                </div>
+                                <button 
+                                    onClick={role === 'host' ? switchToSpectator : switchToHost}
+                                    className="px-3 py-1 bg-white/10 hover:bg-white/20 rounded-full text-xs font-bold uppercase transition-colors"
+                                >
+                                    Switch to {role === 'host' ? 'Spectator' : 'Host'}
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* HOST FLOW: Welcome -> Setup -> Draft */}
+                    {role === 'host' && (
+                        <>
+                            {/* TIMER SETTINGS MODAL */}
+                            {showTimerSettings && (
+                                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm">
+                                    <div className="bg-[#1E0B36] border-2 border-[#C49BFF] rounded-2xl p-6 w-full max-w-md max-h-[80vh] overflow-y-auto">
+                                        <div className="flex justify-between items-center mb-6">
+                                            <h3 className="text-xl font-black uppercase text-[#C49BFF] flex items-center gap-2">
+                                                <Icon name="Timer" size={20} /> Timer Settings
+                                            </h3>
+                                            <button onClick={() => setShowTimerSettings(false)} className="p-2 hover:bg-white/10 rounded-full">
+                                                <Icon name="X" size={20} />
+                                            </button>
+                                        </div>
+                                        
+                                        <div className="space-y-6">
+                                            <div className="grid grid-cols-2 gap-4">
+                                                <div className="space-y-2">
+                                                    <label className="text-sm font-bold">Ban Phase</label>
+                                                    <input 
+                                                        type="number" 
+                                                        value={timers.banPhase}
+                                                        onChange={(e) => updateTimerSetting('banPhase', e.target.value)}
+                                                        className="w-full bg-white/10 border border-white/20 rounded-lg p-3 text-center"
+                                                        min="1"
+                                                        max="300"
+                                                    />
+                                                </div>
+                                                <div className="space-y-2">
+                                                    <label className="text-sm font-bold">Pick Phase</label>
+                                                    <input 
+                                                        type="number" 
+                                                        value={timers.pickPhase}
+                                                        onChange={(e) => updateTimerSetting('pickPhase', e.target.value)}
+                                                        className="w-full bg-white/10 border border-white/20 rounded-lg p-3 text-center"
+                                                        min="1"
+                                                        max="300"
+                                                    />
+                                                </div>
+                                                <div className="space-y-2">
+                                                    <label className="text-sm font-bold">Swap Phase</label>
+                                                    <input 
+                                                        type="number" 
+                                                        value={timers.swapPhase}
+                                                        onChange={(e) => updateTimerSetting('swapPhase', e.target.value)}
+                                                        className="w-full bg-white/10 border border-white/20 rounded-lg p-3 text-center"
+                                                        min="1"
+                                                        max="300"
+                                                    />
+                                                </div>
+                                            </div>
+                                            
+                                            <div className="pt-4 border-t border-white/20">
+                                                <h4 className="font-bold mb-3">5 Preset Timers</h4>
+                                                <div className="grid grid-cols-3 gap-2">
+                                                    <button 
+                                                        onClick={() => applyTimer('custom1')}
+                                                        className={`p-3 rounded-lg ${activeTimer === 'custom1' ? 'bg-[#C49BFF] text-black' : 'bg-white/10 hover:bg-white/20'}`}
+                                                    >
+                                                        30s Timer
+                                                    </button>
+                                                    <button 
+                                                        onClick={() => applyTimer('custom2')}
+                                                        className={`p-3 rounded-lg ${activeTimer === 'custom2' ? 'bg-[#C49BFF] text-black' : 'bg-white/10 hover:bg-white/20'}`}
+                                                    >
+                                                        60s Timer
+                                                    </button>
+                                                    <button 
+                                                        onClick={() => applyTimer('custom3')}
+                                                        className={`p-3 rounded-lg ${activeTimer === 'custom3' ? 'bg-[#C49BFF] text-black' : 'bg-white/10 hover:bg-white/20'}`}
+                                                    >
+                                                        90s Timer
+                                                    </button>
+                                                    <button 
+                                                        onClick={() => applyTimer('custom4')}
+                                                        className={`p-3 rounded-lg ${activeTimer === 'custom4' ? 'bg-[#C49BFF] text-black' : 'bg-white/10 hover:bg-white/20'}`}
+                                                    >
+                                                        120s Timer
+                                                    </button>
+                                                    <button 
+                                                        onClick={() => applyTimer('custom5')}
+                                                        className={`p-3 rounded-lg ${activeTimer === 'custom5' ? 'bg-[#C49BFF] text-black' : 'bg-white/10 hover:bg-white/20'}`}
+                                                    >
+                                                        150s Timer
+                                                    </button>
+                                                    <button 
+                                                        onClick={() => applyTimer('banPhase')}
+                                                        className={`p-3 rounded-lg ${activeTimer === 'banPhase' ? 'bg-[#C49BFF] text-black' : 'bg-white/10 hover:bg-white/20'}`}
+                                                    >
+                                                        Ban Phase
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            
+                                            <div className="pt-4 border-t border-white/20">
+                                                <h4 className="font-bold mb-3">Clock Style</h4>
+                                                <div className="grid grid-cols-2 gap-2">
+                                                    {clockStyles.map(clock => (
+                                                        <button
+                                                            key={clock.id}
+                                                            onClick={() => updateClockStyle(clock.id)}
+                                                            className={`p-3 rounded-lg flex flex-col items-center ${selectedClockStyle === clock.id ? 'bg-[#C49BFF] text-black' : 'bg-white/10 hover:bg-white/20'}`}
+                                                        >
+                                                            <span className={`${clock.class} text-lg`}>00</span>
+                                                            <span className="text-xs mt-1">{clock.name}</span>
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                            
+                                            <div className="pt-4 border-t border-white/20">
+                                                <div className="flex items-center justify-between">
+                                                    <span className="text-sm opacity-70">Current Timer:</span>
+                                                    <span className="text-2xl font-bold">{timer}s</span>
+                                                </div>
+                                                <div className="flex items-center justify-between mt-2">
+                                                    <span className="text-sm opacity-70">Active Preset:</span>
+                                                    <span className="font-bold">
+                                                        {activeTimer === 'banPhase' && 'Ban Phase'}
+                                                        {activeTimer === 'pickPhase' && 'Pick Phase'}
+                                                        {activeTimer === 'swapPhase' && 'Swap Phase'}
+                                                        {activeTimer === 'custom1' && '30s Timer'}
+                                                        {activeTimer === 'custom2' && '60s Timer'}
+                                                        {activeTimer === 'custom3' && '90s Timer'}
+                                                        {activeTimer === 'custom4' && '120s Timer'}
+                                                        {activeTimer === 'custom5' && '150s Timer'}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <button onClick={() => setShowTimerSettings(false)} className="mt-6 w-full py-3 bg-[#C49BFF] text-black font-bold rounded-lg">
+                                            CLOSE SETTINGS
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* FONT SETTINGS DRAWER */}
+                            {showFontSettings && (
+                                <div className="fixed left-0 top-0 bottom-0 w-80 bg-black/98 backdrop-blur-3xl z-[100] p-6 border-r border-white/10 overflow-y-auto animate-in slide-in-from-left duration-300">
+                                    <h2 className="text-xl font-black mb-6 uppercase italic flex items-center gap-2">
+                                        <Icon name="Type" size={20} /> Font Settings
+                                    </h2>
+                                    <div className="space-y-6">
+                                        <section>
+                                            <h3 className="text-sm font-bold mb-3 uppercase">Team Names</h3>
+                                            <select 
+                                                value={fontSettings.teamNames}
+                                                onChange={(e) => updateFontSetting('teamNames', e.target.value)}
+                                                className="w-full bg-[#1E0B36] border border-white/20 rounded-lg p-3 text-sm text-white"
+                                            >
+                                                {fontOptions.map(font => (
+                                                    <option key={font.value} value={font.value} className="bg-[#1E0B36] text-white">
+                                                        {font.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </section>
+                                        
+                                        <section>
+                                            <h3 className="text-sm font-bold mb-3 uppercase">Player Names</h3>
+                                            <select 
+                                                value={fontSettings.playerNames}
+                                                onChange={(e) => updateFontSetting('playerNames', e.target.value)}
+                                                className="w-full bg-[#1E0B36] border border-white/20 rounded-lg p-3 text-sm text-white"
+                                            >
+                                                {fontOptions.map(font => (
+                                                    <option key={font.value} value={font.value} className="bg-[#1E0B36] text-white">
+                                                        {font.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </section>
+                                        
+                                        <section>
+                                            <h3 className="text-sm font-bold mb-3 uppercase">Scoreboard</h3>
+                                            <select 
+                                                value={fontSettings.scoreboard}
+                                                onChange={(e) => updateFontSetting('scoreboard', e.target.value)}
+                                                className="w-full bg-[#1E0B36] border border-white/20 rounded-lg p-3 text-sm text-white"
+                                            >
+                                                {fontOptions.map(font => (
+                                                    <option key={font.value} value={font.value} className="bg-[#1E0B36] text-white">
+                                                        {font.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </section>
+                                        
+                                        <section>
+                                            <h3 className="text-sm font-bold mb-3 uppercase">Timer</h3>
+                                            <select 
+                                                value={fontSettings.timer}
+                                                onChange={(e) => updateFontSetting('timer', e.target.value)}
+                                                className="w-full bg-[#1E0B36] border border-white/20 rounded-lg p-3 text-sm text-white"
+                                            >
+                                                {fontOptions.map(font => (
+                                                    <option key={font.value} value={font.value} className="bg-[#1E0B36] text-white">
+                                                        {font.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </section>
+                                        
+                                        <section>
+                                            <h3 className="text-sm font-bold mb-3 uppercase">Notifications</h3>
+                                            <select 
+                                                value={fontSettings.notification}
+                                                onChange={(e) => updateFontSetting('notification', e.target.value)}
+                                                className="w-full bg-[#1E0B36] border border-white/20 rounded-lg p-3 text-sm text-white"
+                                            >
+                                                {fontOptions.map(font => (
+                                                    <option key={font.value} value={font.value} className="bg-[#1E0B36] text-white">
+                                                        {font.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </section>
+                                        
+                                        <div className="pt-4 border-t border-white/20">
+                                            <h4 className="font-bold mb-3">Preview</h4>
+                                            <div className="space-y-3">
+                                                <div className="p-3 bg-white/5 rounded">
+                                                    <div className="text-xs opacity-50 mb-1">Team Name</div>
+                                                    <div style={{ fontFamily: fontSettings.teamNames }} className="text-lg font-bold">TEAM PREVIEW</div>
+                                                </div>
+                                                <div className="p-3 bg-white/5 rounded">
+                                                    <div className="text-xs opacity-50 mb-1">Player Name</div>
+                                                    <div style={{ fontFamily: fontSettings.playerNames }} className="text-sm">PLAYER_01</div>
+                                                </div>
+                                                <div className="p-3 bg-white/5 rounded">
+                                                    <div className="text-xs opacity-50 mb-1">Timer</div>
+                                                    <div style={{ fontFamily: fontSettings.timer }} className="text-xl">00:00</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <button onClick={() => setShowFontSettings(false)} className="mt-8 w-full py-4 bg-[#C49BFF] text-black font-black text-xs rounded-xl shadow-lg">
+                                        CLOSE SETTINGS
+                                    </button>
+                                </div>
+                            )}
+
+                            {/* PAGE 1: WELCOME */}
+                            {page === 'welcome' && (
+                                <div className="relative z-10 h-screen flex flex-col items-center justify-between py-16 animate-in fade-in duration-700 content-wrapper">
+                                    <div className="text-center px-4">
+                                        <h1 className="text-6xl md:text-8xl font-black text-[#2D2D2D] tracking-tighter uppercase leading-none drop-shadow-2xl text-outline">
+                                            Welcome to Pick & Ban
+                                        </h1>
+                                        <div className="flex justify-center items-center gap-2 mt-4">
+                                            <span className="text-xl md:text-2xl font-medium text-black uppercase">By</span>
+                                            <span className="text-4xl md:text-5xl italic text-black" style={{ fontFamily: 'cursive' }}>Draven</span>
+                                        </div>
+                                    </div>
+                                    <button 
+                                        onClick={() => setPage('setup')}
+                                        className="group relative px-14 py-6 bg-gradient-to-b from-[#C49BFF] to-[#9960FF] rounded-full text-2xl font-black shadow-2xl hover:scale-105 transition-transform active:scale-95 border-t border-white/30 uppercase"
+                                    >
+                                        Start Registration
+                                    </button>
+                                    <div className="h-10"></div>
+                                </div>
+                            )}
+
+                            {/* PAGE 2: REGISTRATION */}
+                            {page === 'setup' && (
+                                <div className="relative z-10 h-screen overflow-y-auto flex flex-col items-center p-6 animate-in slide-in-from-right duration-500 custom-scroll content-wrapper">
+                                    <div className="w-full max-w-6xl flex items-center justify-between mb-8 shrink-0">
+                                        <button onClick={() => setPage('welcome')} className="p-3 bg-white/10 rounded-full hover:bg-white/20 transition-all"><Icon name="ArrowLeft" /></button>
+                                        <div className="text-center">
+                                            <h2 className="text-2xl font-black italic tracking-widest uppercase">Character Registration</h2>
+                                            <p className="text-white/60 mt-2">Add characters and start drafting</p>
+                                        </div>
+                                        <div className="w-10" />
+                                    </div>
+
+                                    <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-2 gap-10">
+                                        <div className="flex flex-col items-center justify-start py-10 sticky top-0 lg:h-fit">
+                                            <label className="cursor-pointer flex flex-col items-center justify-center w-64 h-80 bg-white/10 backdrop-blur-md rounded-[40px] border-4 border-white/20 shadow-2xl overflow-hidden group">
+                                                {tempImage ? <img src={tempImage} className="w-full h-full object-cover" /> : <Icon name="Plus" size={48} className="group-hover:scale-125 transition-transform" />}
+                                                <input type="file" className="hidden" onChange={(e) => handleFileUpload(e, setTempImage)} />
+                                            </label>
+                                            <div className="mt-8 w-full max-w-sm space-y-4">
+                                                <input value={tempName} onChange={(e) => setTempName(e.target.value)} placeholder="CHARACTER NAME..." className="w-full bg-white/10 border-2 border-white/20 p-4 rounded-2xl text-center font-bold outline-none focus:border-[#C49BFF]" />
+                                                <button onClick={addCharacterToRoster} className="w-full bg-[#C49BFF] text-black py-4 rounded-2xl font-black shadow-lg hover:brightness-110 active:scale-95 transition-all uppercase">ADD TO ROSTER</button>
+                                            </div>
+                                        </div>
+
+                                        <div className="bg-black/20 backdrop-blur-sm rounded-[40px] p-6 border border-white/10 shadow-inner min-h-[600px]">
+                                            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                                                {characters.map((char) => (
+                                                    <div key={char.id} className="relative aspect-[3/4] rounded-2xl overflow-hidden group border-2 border-white/10 animate-in zoom-in duration-300 shadow-lg">
+                                                        <img src={char.image} className="w-full h-full object-cover" loading="lazy" />
+                                                        <div className="absolute bottom-0 inset-x-0 bg-black/70 p-2 text-[10px] font-bold text-center truncate uppercase">{char.name}</div>
+                                                        <button 
+                                                            onClick={() => {
+                                                                const newChars = characters.filter(c => c.id !== char.id);
+                                                                setCharacters(newChars);
+                                                                localStorage.setItem('draft_characters', JSON.stringify(newChars));
+                                                            }} 
+                                                            className="absolute top-2 right-2 p-2 bg-red-500 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity"
+                                                        >
+                                                            <Icon name="Trash2" size={14} />
+                                                        </button>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    {/* START DRAFT BUTTON */}
+                                    <div className="w-full max-w-2xl mt-8 mb-12">
+                                        <div className="bg-white/10 backdrop-blur-xl p-8 rounded-[40px] border-4 border-white/20 shadow-2xl">
+                                            <h3 className="text-2xl font-black mb-6 text-center uppercase">Ready to Start Draft</h3>
+                                            
+                                            <button 
+                                                onClick={() => setPage('draft')}
+                                                className="w-full py-6 bg-gradient-to-b from-[#C49BFF] to-[#9960FF] text-black rounded-[30px] text-2xl font-black shadow-2xl hover:scale-105 transition-transform uppercase border-t border-white/40 ring-4 ring-black/20"
+                                            >
+                                                Start Draft
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* PAGE 3: DRAFTING */}
+                            {page === 'draft' && (
+                                <DraftPage
+                                    role={role}
+                                    page={page}
+                                    isPaused={isPaused}
+                                    timer={timer}
+                                    timers={timers}
+                                    activeTimer={activeTimer}
+                                    selectedClockStyle={selectedClockStyle}
+                                    fontSettings={fontSettings}
+                                    blueTeam={blueTeam}
+                                    redTeam={redTeam}
+                                    scores={scores}
+                                    rounding={rounding}
+                                    uiColors={uiColors}
+                                    turn={turn}
+                                    turnSequence={turnSequence}
+                                    isSwapPhase={isSwapPhase}
+                                    swapSource={swapSource}
+                                    characters={characters}
+                                    usedIds={usedIds}
+                                    showPicker={showPicker}
+                                    bgImage={bgImage}
+                                    setBgImage={setBgImage}
+                                    setPage={setPage}
+                                    setIsMenuOpen={setIsMenuOpen}
+                                    setShowFontSettings={setShowFontSettings}
+                                    setShowTimerSettings={setShowTimerSettings}
+                                    setShowPicker={setShowPicker}
+                                    updatePlayerName={updatePlayerName}
+                                    updateTeamName={updateTeamName}
+                                    updateTeamLogo={updateTeamLogo}
+                                    updateScore={updateScore}
+                                    togglePause={togglePause}
+                                    resetDraft={resetDraft}
+                                    selectCharacter={selectCharacter}
+                                    handleSlotClick={handleSlotClick}
+                                    lockSlot={lockSlot}
+                                    setSwapSource={setSwapSource}
+                                    handleFileUpload={handleFileUpload}
+                                    getDynamicTurnLabel={getDynamicTurnLabel}
+                                />
+                            )}
+
+                            {/* STYLE DRAWER */}
+                            {isMenuOpen && (
+                                <div className="fixed left-0 top-0 bottom-0 w-72 bg-black/98 backdrop-blur-3xl z-[100] p-6 border-r border-white/10 overflow-y-auto animate-in slide-in-from-left duration-300">
+                                    <h2 className="text-xl font-black mb-6 uppercase italic flex items-center gap-2">
+                                        <Icon name="Palette" size={20} /> Style Settings
+                                    </h2>
+                                    <div className="space-y-6">
+                                        <section>
+                                            <h3 className="text-[10px] font-bold opacity-50 uppercase mb-3">Rounding</h3>
+                                            <input 
+                                                type="range" 
+                                                min="0" 
+                                                max="40" 
+                                                value={rounding} 
+                                                onChange={(e) => updateRounding(parseInt(e.target.value))} 
+                                                className="w-full accent-[#C49BFF]" 
+                                            />
+                                        </section>
+                                        <section>
+                                            <h3 className="text-[10px] font-bold opacity-50 uppercase mb-3">Colors</h3>
+                                            {Object.keys(uiColors).map(key => (
+                                                <div key={key} className="flex items-center justify-between gap-4 bg-white/5 p-3 rounded-xl mb-2 hover:bg-white/10">
+                                                    <span className="text-[10px] uppercase font-bold opacity-70">{key.replace(/([A-Z])/g, ' $1')}</span>
+                                                    <input 
+                                                        type="color" 
+                                                        value={uiColors[key]} 
+                                                        onChange={(e) => updateUiColor(key, e.target.value)} 
+                                                        className="bg-transparent w-8 h-8 rounded-md border-0 cursor-pointer" 
+                                                    />
+                                                </div>
+                                            ))}
+                                        </section>
+                                    </div>
+                                    <button onClick={() => setIsMenuOpen(false)} className="mt-8 w-full py-4 bg-[#C49BFF] text-black font-black text-xs rounded-xl shadow-lg">
+                                        CLOSE SETTINGS
+                                    </button>
+                                </div>
+                            )}
+                        </>
+                    )}
+
+                    {/* SPECTATOR VIEW */}
+                    {role === 'spectator' && page === 'draft' && (
+                        <DraftPage
+                            role={role}
+                            page={page}
+                            isPaused={isPaused}
+                            timer={timer}
+                            timers={timers}
+                            activeTimer={activeTimer}
+                            selectedClockStyle={selectedClockStyle}
+                            fontSettings={fontSettings}
+                            blueTeam={blueTeam}
+                            redTeam={redTeam}
+                            scores={scores}
+                            rounding={rounding}
+                            uiColors={uiColors}
+                            turn={turn}
+                            turnSequence={turnSequence}
+                            isSwapPhase={isSwapPhase}
+                            swapSource={swapSource}
+                            characters={characters}
+                            usedIds={usedIds}
+                            showPicker={false}
+                            bgImage={bgImage}
+                            setBgImage={() => {}}
+                            setPage={setPage}
+                            setIsMenuOpen={() => {}}
+                            setShowFontSettings={() => {}}
+                            setShowTimerSettings={() => {}}
+                            setShowPicker={() => {}}
+                            updatePlayerName={() => {}}
+                            updateTeamName={() => {}}
+                            updateTeamLogo={() => {}}
+                            updateScore={() => {}}
+                            togglePause={() => {}}
+                            resetDraft={() => {}}
+                            selectCharacter={() => {}}
+                            handleSlotClick={() => {}}
+                            lockSlot={() => {}}
+                            setSwapSource={() => {}}
+                            handleFileUpload={() => {}}
+                            getDynamicTurnLabel={getDynamicTurnLabel}
+                        />
+                    )}
+                </div>
+            );
+        }
+
+        // Render the app
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
